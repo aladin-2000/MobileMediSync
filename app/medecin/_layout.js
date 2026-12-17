@@ -77,6 +77,7 @@ export default function MedecinLayout() {
       {/* Accessibles depuis le menu latéral (HeaderMenu), pas depuis la barre d'onglets
           (max 3-4 onglets pour ne pas surcharger le bas de l'écran). */}
       <Tabs.Screen name="historique" options={{ href: null }} />
+      <Tabs.Screen name="demandes" options={{ href: null, title: 'Demandes de RDV' }} />
       <Tabs.Screen name="notifications" options={{ href: null }} />
     </Tabs>
     {/* Bulle flottante « Notes à l'équipe », au-dessus de la barre d'onglets */}

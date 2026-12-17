@@ -108,7 +108,8 @@ export async function updateMonProfilDelegue(payload) {
 }
 
 /**
- * GET /medecins/recherche — recherche publique de médecins disponibles.
+ * GET /medecins/recherche-reserver-rdv — onglet « Réserver un RDV » : médecins ayant des
+ * créneaux libres sur la période, que le délégué peut réserver directement.
  * `specialite` est un tableau de valeurs d'enum (ex: ['CARDIOLOGIE', 'DERMATOLOGIE']) —
  * le backend accepte une ou plusieurs spécialités via le paramètre `specialites`.
  * `regionId` filtre par région (id renvoyé par getRegions(), optionnel).
@@ -117,7 +118,7 @@ export async function updateMonProfilDelegue(payload) {
  * il n'accepte plus de `date` unique) — la recherche mobile ne porte que sur un seul
  * jour de visite, donc on envoie la même date aux deux bornes de la plage.
  */
-export async function rechercherMedecins({ nom, specialite, regionId, dateDebut, dateFin, heureDebut, heureFin } = {}) {
+export async function rechercherMedecinsReserverRdv({ nom, specialite, regionId, dateDebut, dateFin, heureDebut, heureFin } = {}) {
   const params = new URLSearchParams();
   if (nom) params.append('nom', nom);
   if (specialite && specialite.length > 0) params.append('specialites', specialite.join(','));
@@ -127,7 +128,7 @@ export async function rechercherMedecins({ nom, specialite, regionId, dateDebut,
   if (heureDebut) params.append('heureDebut', `${heureDebut}:00`);
   if (heureFin) params.append('heureFin', `${heureFin}:00`);
 
-  return apiRequest(`/medecins/recherche?${params.toString()}`, { auth: false });
+  return apiRequest(`/medecins/recherche-reserver-rdv?${params.toString()}`, { auth: false });
 }
 
 /** GET /medecins/creneaux/periode — tous les créneaux d'un médecin sur une période (ne garder que DISPONIBLE côté écran). */
@@ -335,4 +336,52 @@ export async function envoyerNoteEquipe(contenu) {
 /** GET /api/notes-equipe/mes-notes — notes envoyées par l'utilisateur connecté (plus récentes d'abord). */
 export async function getMesNotesEquipe() {
   return apiRequest('/api/notes-equipe/mes-notes');
+}
+
+// ---- Demandes de rendez-vous (sans créneau) ----
+
+/** GET /medecins/recherche-demander-rdv — onglet « Demander un RDV » : médecins validés, avec ou sans créneau libre. */
+export async function rechercherMedecinsDemanderRdv({ nom, specialite, regionId } = {}) {
+  const params = new URLSearchParams();
+  if (nom) params.append('nom', nom);
+  if (specialite && specialite.length > 0) params.append('specialites', specialite.join(','));
+  if (regionId) params.append('regionId', regionId);
+  const query = params.toString();
+  return apiRequest(`/medecins/recherche-demander-rdv${query ? `?${query}` : ''}`, { auth: false });
+}
+
+/** POST /api/demandes-rdv — le délégué demande un rendez-vous (sans créneau). */
+export async function creerDemandeRdv(payload) {
+  return apiRequest('/api/demandes-rdv', { method: 'POST', body: payload });
+}
+
+/** GET /api/demandes-rdv/mes-demandes — demandes du délégué connecté. */
+export async function getMesDemandesRdv() {
+  return apiRequest('/api/demandes-rdv/mes-demandes');
+}
+
+/** PATCH /api/demandes-rdv/{id}/annuler — le délégué retire une demande en attente. */
+export async function annulerDemandeRdv(id) {
+  return apiRequest(`/api/demandes-rdv/${id}/annuler`, { method: 'PATCH' });
+}
+
+/** GET /api/demandes-rdv/recues — demandes reçues par le médecin connecté (statut facultatif). */
+export async function getDemandesRecues(statut) {
+  return apiRequest(`/api/demandes-rdv/recues${statut ? `?statut=${statut}` : ''}`);
+}
+
+/** GET /api/demandes-rdv/en-attente/nombre — nombre de demandes en attente (badge médecin). */
+export async function getNombreDemandesEnAttente() {
+  const { nombre } = await apiRequest('/api/demandes-rdv/en-attente/nombre');
+  return nombre;
+}
+
+/** PATCH /api/demandes-rdv/{id}/accepter — body { creneauId } OU { date, heureDebut }. */
+export async function accepterDemandeRdv(id, body) {
+  return apiRequest(`/api/demandes-rdv/${id}/accepter`, { method: 'PATCH', body });
+}
+
+/** PATCH /api/demandes-rdv/{id}/refuser — motif facultatif. */
+export async function refuserDemandeRdv(id, motif) {
+  return apiRequest(`/api/demandes-rdv/${id}/refuser`, { method: 'PATCH', body: { motif } });
 }

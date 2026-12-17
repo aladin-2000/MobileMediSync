@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import useConfirmModal from '../hooks/useConfirmModal';
+import { getNombreDemandesEnAttente } from '../services/api';
 
 const SIDEBAR_WIDTH = Math.min(300, Dimensions.get('window').width * 0.78);
 const ANIM_DURATION = 220;
@@ -24,6 +25,7 @@ const MENU_ITEMS_BY_ROLE = {
     { icon: '🏠', label: 'Accueil', path: '/medecin/home' },
     { icon: '📅', label: 'Disponibilités', path: '/medecin' },
     { icon: '🗓️', label: 'Rendez-vous', path: '/medecin/creneaux' },
+    { icon: '📨', label: 'Demandes de RDV', path: '/medecin/demandes', badge: 'demandes' },
     { icon: '🕓', label: 'Historique', path: '/medecin/historique' },
     { icon: '🔔', label: 'Notifications', path: '/medecin/notifications' },
   ],
@@ -31,6 +33,7 @@ const MENU_ITEMS_BY_ROLE = {
     { icon: '🏠', label: 'Accueil', path: '/delegue/home' },
     { icon: '🔍', label: 'Chercher un médecin', path: '/delegue' },
     { icon: '📅', label: 'Mon calendrier', path: '/delegue/calendar' },
+    { icon: '📨', label: 'Mes demandes', path: '/delegue/demandes' },
     { icon: '🕓', label: 'Historique', path: '/delegue/historique' },
     { icon: '🔔', label: 'Notifications', path: '/delegue/notifications' },
   ],
@@ -44,9 +47,14 @@ export default function HeaderMenu({ onLogout }) {
   const translateX = useRef(new Animated.Value(-SIDEBAR_WIDTH)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const { confirm, modal } = useConfirmModal();
+  // Médecin : nombre de demandes de RDV en attente (rafraîchi à chaque ouverture du menu)
+  const [demandesEnAttente, setDemandesEnAttente] = useState(0);
 
   const openSidebar = () => {
     setVisible(true);
+    if (user?.role === 'MEDECIN') {
+      getNombreDemandesEnAttente().then(setDemandesEnAttente).catch(() => {});
+    }
     Animated.parallel([
       Animated.timing(translateX, { toValue: 0, duration: ANIM_DURATION, useNativeDriver: true }),
       Animated.timing(backdropOpacity, { toValue: 1, duration: ANIM_DURATION, useNativeDriver: true }),
@@ -130,6 +138,11 @@ export default function HeaderMenu({ onLogout }) {
                       )}
                     </View>
                     <Text style={styles.menuItemText}>{item.label}</Text>
+                    {item.badge === 'demandes' && demandesEnAttente > 0 && (
+                      <View style={styles.notifCountPill}>
+                        <Text style={styles.notifCountPillText}>{demandesEnAttente} en attente</Text>
+                      </View>
+                    )}
                     {isNotif && unreadCount > 0 && (
                       <View style={styles.notifCountPill}>
                         <Text style={styles.notifCountPillText}>{unreadCount} non lue{unreadCount > 1 ? 's' : ''}</Text>

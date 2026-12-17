@@ -21,13 +21,18 @@ const formatFriendlyDate = (dateStr) => {
 
 const getTodayString = () => toISODate(new Date());
 
-export default function FilterSection({ filters, onFilterChange, onReset, onApply, specialites = [], regions = [] }) {
+/**
+ * afficherPeriode : période de disponibilité + plage horaire, utiles seulement pour
+ * l'onglet « Réserver un RDV ». L'onglet « Demander un RDV » ne filtre que par
+ * nom, spécialité et région.
+ */
+export default function FilterSection({ filters, onFilterChange, onReset, onApply, specialites = [], regions = [], afficherPeriode = true }) {
   const [calendarTarget, setCalendarTarget] = useState(null); // 'dateDebut' | 'dateFin' | null
   const [specialiteDropdownVisible, setSpecialiteDropdownVisible] = useState(false);
   const [regionDropdownVisible, setRegionDropdownVisible] = useState(false);
   const [editingTimeField, setEditingTimeField] = useState(null);
 
-  const isPastDate = filters.dateDebut < getTodayString();
+  const isPastDate = afficherPeriode && filters.dateDebut < getTodayString();
 
   const toggleSpecialite = (spec) => {
     const current = filters.specialite || [];
@@ -111,6 +116,7 @@ export default function FilterSection({ filters, onFilterChange, onReset, onAppl
         </View>
       </View>
 
+      {afficherPeriode && (<>
       {/* Date range Du / Au */}
       <Text style={styles.sectionTitle}>Période de disponibilité</Text>
       <View style={styles.row}>
@@ -168,6 +174,7 @@ export default function FilterSection({ filters, onFilterChange, onReset, onAppl
           </TouchableOpacity>
         </View>
       </View>
+      </>)}
 
       {/* Search button */}
       <TouchableOpacity
